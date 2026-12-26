@@ -4,6 +4,10 @@ CORSAIR H100i ELITE LCD向けのWindows amd64アプリです。初回公開版�
 
 <img src="preview.png" alt="Solar System LCDのプレビュー。太陽と8惑星、楕円軌道、残光360°・強さ0.8の設定を表示" width="480">
 
+## 実機での表示
+
+<img src="preview.gif" alt="CORSAIR H100i ELITE LCDの実機で惑星が軌道を回る様子" width="400">
+
 ## 起動と操作
 
 サインイン時に自動起動するには、実行ファイルを `%LOCALAPPDATA%\SolarSystemLCD` などに置き、`Win + R` で `shell:startup` を開いて実行ファイルへのショートカットを作成します。ショートカットのリンク先に `-background` を付けると、画面を出さずにLCDへの画像送信を始めます。実行ファイルを通常起動すると同じプロセスの設定画面が開き、自動起動したアプリの画面を閉じると再び非表示になります。

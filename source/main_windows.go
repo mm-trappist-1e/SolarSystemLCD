@@ -557,7 +557,7 @@ func main() {
 	width, height := outerSize(info, 0)
 	x := int(info.work.left) + (int(info.work.right-info.work.left)-width)/2
 	y := int(info.work.top) + (int(info.work.bottom-info.work.top)-height)/2
-	title := str("Solar System LCD 2.4.7")
+	title := str("Solar System LCD 1.0.0")
 	window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), windowStyle, uintptr(x), uintptr(y), uintptr(width), uintptr(height), 0, 0, instance, 0)
 	runtime.KeepAlive(title)
 	if window == 0 {

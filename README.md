@@ -1,6 +1,6 @@
-# Solar System LCD 2.4.7
+# Solar System LCD 1.0.0
 
-CORSAIR H100i ELITE LCD向けのWindows amd64アプリです。初回公開版は `v2.4.6` です。Goソースは `source/` にあり、Windows実行ファイルはGitHubの **Releases** から入手できます。 [プレビュー画面](preview.png) · [引き継ぎ仕様](SPEC.md)
+CORSAIR H100i ELITE LCD向けのWindows amd64アプリです。初回公開版は `v1.0.0` です。Goソースは `source/` にあり、Windows実行ファイルはGitHubの **Releases** から入手できます。 [プレビュー画面](preview.png) · [引き継ぎ仕様](SPEC.md)
 
 ## 起動と操作
 
@@ -26,7 +26,7 @@ Windows PowerShellで `./SolarSystemLCD.exe -preview` を実行すると、USB�
 
 冷却プリセットの操作は不要です。iCUE終了後は、Solar System LCDが自動でLCDに接続します。 [CORSAIRの液冷クーラー設定手順](https://help.corsair.com/hc/en-us/articles/360060725732-iCUE-How-to-Set-up-your-liquid-CPU-cooler-in-iCUE-4-or-newer)
 
-## 2.4.6の計測
+## 初版の計測
 
 Windows amd64（Ryzen 7 7700）で各ベンチマークを3回実行した中央値です。楕円軌道の位置計算と描画は1フレーム18.44 msから5.46 ms、JPEG変換は3.25 msから3.02 msになりました。JPEG変換時の割り当ては1フレーム約1.06 MBから約4.5 KBに減りました。両周期・両軌道で比較した336フレームの画素と25枚のJPEGが旧版と一致しました。実機へのHID転送は30 FPS間隔で120枚を送り、29.86 FPS、転送時間の中央値17.59 ms、95パーセンタイル18.67 msでした。
 

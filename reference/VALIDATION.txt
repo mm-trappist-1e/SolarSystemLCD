@@ -1,0 +1,26 @@
+
+standard start 2000-01-01T12:00:00.000Z end 2499-03-31T04:30:52.519Z cycle 2072.837941911802
+body   min angular speed(rad/s)  max rel angular speed change(%)   max scalar screen speed delta ellipse/circle(px/frame)  seam angle error(rad)
+水星 4.229764 55.589 1.27005/2.91095 4.23e-7
+金星 2.439270 7.231 0.25682/0.31617 2.48e-7
+地球 1.414570 6.832 0.20451/0.28462 1.56e-7
+火星 0.588986 44.044 0.76223/1.23635 9.61e-8
+木星 0.098998 14.495 0.07904/0.07793 1.40e-8
+土星 0.046268 26.300 0.06752/0.07315 5.56e-9
+天王星 0.016728 29.752 0.03529/0.03447 1.67e-9
+海王星 0.006416 29.343 0.01929/0.01933 9.15e-10
+冥王星 0.007244 29.396 0.02574/0.02574 1.01e-9
+
+extended start -002999-01-01T00:00:00.000Z end 2448-07-11T05:51:52.519Z cycle 22617.80834913434
+body   min angular speed(rad/s)  max rel angular speed change(%)   max scalar screen speed delta ellipse/circle(px/frame)  seam angle error(rad)
+水星 4.242245 85.864 1.91329/3.92943 9.70e-7
+金星 2.415749 7.467 0.29287/0.32888 2.42e-7
+地球 1.296740 15.035 0.53529/0.62495 1.52e-7
+火星 0.555801 28.194 0.62667/0.94225 7.31e-8
+木星 0.104713 10.138 0.07873/0.06191 1.22e-8
+土星 0.049139 28.737 0.07856/0.08438 5.05e-9
+天王星 0.017530 29.890 0.02921/0.03100 1.95e-9
+海王星 0.006428 29.335 0.01940/0.01929 9.07e-10
+冥王星 0.002864 29.916 0.01469/0.01469 6.04e-10
+
+Basic geometry, seam position and sampled forward motion checks passed. Thresholds reported, not asserted.

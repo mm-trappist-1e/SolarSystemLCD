@@ -30,6 +30,7 @@ var (
 	setText           = u("SetWindowTextW")
 	invalidate        = u("InvalidateRect")
 	showWindow        = u("ShowWindow")
+	isWindowVisible   = u("IsWindowVisible")
 	enableWindow      = u("EnableWindow")
 	getClientRect     = u("GetClientRect")
 	moveWindow        = u("MoveWindow")
@@ -100,6 +101,7 @@ var bmi = bitmapInfo{size: 40, width: displaySize, height: -displaySize, planes:
 
 const (
 	wmDestroy          = 2
+	wmClose            = 0x0010
 	wmSize             = 5
 	wmPaint            = 15
 	wmEraseBackground  = 0x0014
@@ -144,6 +146,7 @@ var (
 	monitorState                                             monitorInfo
 	resizing                                                 bool
 	fontScale                                                float64
+	backgroundMode                                           bool
 )
 
 var lcdTrailLengths = [...]int{0, 90, 180, 270, 360}
@@ -323,6 +326,9 @@ func syncControls() {
 	enableWindow.Call(lcdStrength, strengthEnabled)
 }
 func updateClock() {
+	if visible, _, _ := isWindowVisible.Call(window); visible == 0 {
+		return
+	}
 	text := clockText(play.model.calendar(play.offset))
 	if text != lastClockText {
 		changeText(clockLabel, text)
@@ -463,6 +469,11 @@ func wndProc(h uintptr, m uint32, w, l uintptr) uintptr {
 		paintClient(dc, ps.rc)
 		endPaint.Call(h, uintptr(unsafe.Pointer(&ps)))
 		return 0
+	case wmClose:
+		if backgroundMode {
+			showWindow.Call(h, 0) // SW_HIDE
+			return 0
+		}
 	case wmDestroy:
 		u("KillTimer").Call(h, 1)
 		u("PostQuitMessage").Call(0)
@@ -471,10 +482,51 @@ func wndProc(h uintptr, m uint32, w, l uintptr) uintptr {
 	v, _, _ := defWindow.Call(h, uintptr(m), w, l)
 	return v
 }
+
+// A normal launch reveals the existing LCD controller in the current session.
+func activateExistingWindow(class *uint16, hidden bool) {
+	findWindow := u("FindWindowW")
+	for attempt := 0; attempt < 40; attempt++ {
+		h, _, _ := findWindow.Call(uintptr(unsafe.Pointer(class)), 0)
+		runtime.KeepAlive(class)
+		if h != 0 {
+			if !hidden {
+				show := uintptr(5) // SW_SHOW
+				if minimized, _, _ := u("IsIconic").Call(h); minimized != 0 {
+					show = 9 // SW_RESTORE
+				}
+				u("ShowWindowAsync").Call(h, show)
+				u("SetForegroundWindow").Call(h)
+			}
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
 func main() {
 	runtime.LockOSThread()
 	previewOnly := flag.Bool("preview", false, "desktop preview only")
+	flag.BoolVar(&backgroundMode, "background", false, "start without showing the window")
 	flag.Parse()
+
+	class := str("SolarSystemLCD")
+	if *previewOnly {
+		class = str("SolarSystemLCDPreview")
+		backgroundMode = false
+	} else {
+		name := str(`Local\SolarSystemLCD.Controller`)
+		instanceLock, _, err := kp("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(name)))
+		runtime.KeepAlive(name)
+		if instanceLock == 0 {
+			return
+		}
+		defer syscall.CloseHandle(syscall.Handle(instanceLock))
+		if err == syscall.Errno(183) { // ERROR_ALREADY_EXISTS
+			activateExistingWindow(class, backgroundMode)
+			return
+		}
+	}
 	// 物理ピクセルを使用し、WindowsのDPI仮想化による二重拡大を避ける。
 	dpiAware := u("SetProcessDpiAwarenessContext")
 	var aware uintptr
@@ -487,7 +539,6 @@ func main() {
 	instance, _, _ = kernel32.NewProc("GetModuleHandleW").Call(0)
 	cursor, _, _ := u("LoadCursorW").Call(0, 32512)
 	backgroundBrush, _, _ = getStockObject.Call(0)
-	class := syscall.StringToUTF16Ptr("SolarSystemLCD")
 	wc := wndClass{size: uint32(unsafe.Sizeof(wndClass{})), proc: syscall.NewCallback(wndProc), instance: instance, cursor: cursor, className: uintptr(unsafe.Pointer(class))}
 	atom, _, _ := u("RegisterClassExW").Call(uintptr(unsafe.Pointer(&wc)))
 	if atom == 0 || !registerClockClass(cursor) {
@@ -506,7 +557,7 @@ func main() {
 	width, height := outerSize(info, 0)
 	x := int(info.work.left) + (int(info.work.right-info.work.left)-width)/2
 	y := int(info.work.top) + (int(info.work.bottom-info.work.top)-height)/2
-	title := str("Solar System LCD 2.4.6")
+	title := str("Solar System LCD 2.4.7")
 	window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), windowStyle, uintptr(x), uintptr(y), uintptr(width), uintptr(height), 0, 0, instance, 0)
 	runtime.KeepAlive(title)
 	if window == 0 {
@@ -547,8 +598,11 @@ func main() {
 	syncControls()
 	draw()
 	nextDraw = time.Now().Add(framePeriod)
-	showWindow.Call(window, 5)
-	u("UpdateWindow").Call(window)
+	if !backgroundMode {
+		showWindow.Call(window, 5)
+		updateClock()
+		u("UpdateWindow").Call(window)
+	}
 	u("SetTimer").Call(window, 1, 10, 0)
 	var m msg
 	for {

@@ -1,10 +1,10 @@
-# Solar System LCD 2.4.6
+# Solar System LCD 2.4.7
 
 CORSAIR H100i ELITE LCD向けのWindows amd64アプリです。初回公開版は `v2.4.6` です。Goソースは `source/` にあり、Windows実行ファイルはGitHubの **Releases** から入手できます。 [プレビュー画面](preview.png) · [引き継ぎ仕様](SPEC.md)
 
 ## 起動と操作
 
-サインイン時に自動起動するには、実行ファイルを `%LOCALAPPDATA%\SolarSystemLCD` などに置き、`Win + R` で `shell:startup` を開いて実行ファイルへのショートカットを作成します。
+サインイン時に自動起動するには、実行ファイルを `%LOCALAPPDATA%\SolarSystemLCD` などに置き、`Win + R` で `shell:startup` を開いて実行ファイルへのショートカットを作成します。ショートカットのリンク先に `-background` を付けると、画面を出さずにLCDへの画像送信を始めます。実行ファイルを通常起動すると同じプロセスの設定画面が開き、自動起動したアプリの画面を閉じると再び非表示になります。
 
 Windows PowerShellで `./SolarSystemLCD.exe -preview` を実行すると、USB接続を行わず、同じGo描画による動くプレビューを確認できます。通常起動では、該当LCDが1候補の場合に画像送信を開始します。冷却のハードウェア動作を確認してからiCUEやほかのLCD制御アプリを終了し、通常起動してください。接続ログは `%LOCALAPPDATA%\SolarSystemLCD\lcd.log` に保存されます。 2.2.1では、iCUE終了後も稼働することがある更新・CPUセンサー読み取りサービスを、LCD制御アプリとして扱いません。
 
@@ -74,7 +74,7 @@ Go 1.23、外部ライブラリ不要。Windows PowerShellで実行します。
 ```powershell
 cd source
 go test -v .
-go build -trimpath -ldflags='-s -w -H=windowsgui' -o ../SolarSystemLCD.exe .
+go build -buildvcs=false -trimpath -ldflags='-s -w -H=windowsgui' -o ../SolarSystemLCD.exe .
 ```
 
 Linuxでは `cd source && go test -race ./...`。引き継ぎ時の参照モデルは `reference/` に収録しています。Goの検証は、そのうち8惑星を比較対象にしています。旧版の実行ファイル、ソース、検証記録は `baseline/` に収録しています。

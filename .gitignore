@@ -3,3 +3,4 @@
 /AGENTS.md
 *.test
 *.test.exe
+/dist/

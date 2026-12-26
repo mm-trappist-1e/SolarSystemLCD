@@ -1,4 +1,4 @@
-"""Generate a Windows AMD64 COFF resource for version 2.4.6 (stdlib only)."""
+"""Generate a Windows AMD64 COFF resource for version 2.4.7 (stdlib only)."""
 import struct
 from pathlib import Path
 
@@ -11,8 +11,8 @@ def block(key, val=b'', typ=0, children=()):
     for child in children:
         b=align(b)+child
     return struct.pack('<HHH',len(b),len(val)//2 if typ else len(val),typ)+b[6:]
-strings={'FileDescription':'Solar System LCD','FileVersion':'2.4.6','InternalName':'SolarSystemLCD','OriginalFilename':'SolarSystemLCD.exe','ProductName':'Solar System LCD','ProductVersion':'2.4.6'}
-fixed=struct.pack('<13I',0xFEEF04BD,0x10000,0x20004,6,0x20004,6,0x3f,0,0x40004,1,0,0,0)
+strings={'FileDescription':'Solar System LCD','FileVersion':'2.4.7','InternalName':'SolarSystemLCD','OriginalFilename':'SolarSystemLCD.exe','ProductName':'Solar System LCD','ProductVersion':'2.4.7'}
+fixed=struct.pack('<13I',0xFEEF04BD,0x10000,0x20004,7,0x20004,7,0x3f,0,0x40004,1,0,0,0)
 blob=block('VS_VERSION_INFO',fixed,children=[block('StringFileInfo',typ=1,children=[block('040904B0',typ=1,children=[block(k,u(v),1) for k,v in strings.items()])]),block('VarFileInfo',typ=1,children=[block('Translation',struct.pack('<HH',0x409,1200))])])
 def directory(id,target):
     return struct.pack('<IIHHHHII',0,0,0,0,0,1,id,target)

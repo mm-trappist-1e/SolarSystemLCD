@@ -147,10 +147,9 @@ var (
 	resizing                                                 bool
 	fontScale                                                float64
 	backgroundMode                                           bool
+	preferencesPath                                          string
+	appLogger                                                *log.Logger
 )
-
-var lcdTrailLengths = [...]int{0, 90, 180, 270, 360}
-var lcdTrailStrengths = [...]float64{.2, .4, .6, .8, 1}
 
 func makeControl(class, text string, style, id uintptr) uintptr {
 	cp, tp := str(class), str(text)
@@ -354,6 +353,14 @@ func draw() {
 	updateClock()
 	invalidate.Call(window, uintptr(unsafe.Pointer(&previewRect)), 0)
 }
+func currentPreferences() preferences {
+	model := cycleJ2000
+	if play.model == &extended {
+		model = cycleBC3000
+	}
+	return preferences{model, ellipse, lcdTrail.degrees, lcdTrail.strength}
+}
+
 func command(id, notification int) {
 	// CB_SETCURSEL sends no notification. Only react to a user's selection.
 	switch id {
@@ -366,6 +373,7 @@ func command(id, notification int) {
 			return
 		}
 	}
+	before := currentPreferences()
 	now := time.Now()
 	play.advance(now)
 	switch id {
@@ -391,6 +399,11 @@ func command(id, notification int) {
 		}
 	default:
 		return
+	}
+	if after := currentPreferences(); preferencesPath != "" && after != before {
+		if err := savePreferences(preferencesPath, after); err != nil {
+			appLogger.Printf("Save settings: %v", err)
+		}
 	}
 	syncControls()
 	draw()
@@ -557,7 +570,7 @@ func main() {
 	width, height := outerSize(info, 0)
 	x := int(info.work.left) + (int(info.work.right-info.work.left)-width)/2
 	y := int(info.work.top) + (int(info.work.bottom-info.work.top)-height)/2
-	title := str("Solar System LCD 1.0.0")
+	title := str("Solar System LCD 1.0.1")
 	window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)), windowStyle, uintptr(x), uintptr(y), uintptr(width), uintptr(height), 0, 0, instance, 0)
 	runtime.KeepAlive(title)
 	if window == 0 {
@@ -584,8 +597,26 @@ func main() {
 	layout()
 	renderEngine = newRenderer()
 	if !*previewOnly {
+		appLogger = log.New(os.Stderr, "", log.LstdFlags)
+		if base, err := os.UserCacheDir(); err == nil {
+			dir := filepath.Join(base, "SolarSystemLCD")
+			if f := openLCDLog(dir); f != nil {
+				defer f.Close()
+				appLogger.SetOutput(f)
+			}
+			preferencesPath = filepath.Join(dir, "settings.json")
+			settings, err := loadPreferences(preferencesPath)
+			if err != nil {
+				appLogger.Printf("Load settings: %v", err)
+			}
+			if settings.Cycle == cycleBC3000 {
+				play.model = &extended
+			}
+			ellipse = settings.Ellipse
+			lcdTrail = trail{settings.TrailDegrees, settings.TrailStrength}
+		}
 		lcdSync = newLCDWorker()
-		go runLCDSync(lcdSync)
+		go lcdSync.run(openWindowsLCD, appLogger.Printf)
 		defer func() {
 			close(lcdSync.stop)
 			select {
@@ -619,21 +650,17 @@ func main() {
 	runtime.KeepAlive(class)
 }
 
-// 診断ログは接続状態の変化のみ記録し、描画スレッドを止めない。
-func runLCDSync(w *lcdWorker) {
-	logger := log.New(os.Stderr, "", log.LstdFlags)
-	if base, err := os.UserCacheDir(); err == nil {
-		dir := filepath.Join(base, "SolarSystemLCD")
-		if os.MkdirAll(dir, 0700) == nil {
-			path := filepath.Join(dir, "lcd.log")
-			if info, e := os.Stat(path); e == nil && info.Size() > 1024*1024 {
-				os.Remove(path)
-			}
-			if f, e := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600); e == nil {
-				defer f.Close()
-				logger.SetOutput(f)
-			}
-		}
+func openLCDLog(dir string) *os.File {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil
 	}
-	w.run(openWindowsLCD, logger.Printf)
+	path := filepath.Join(dir, "lcd.log")
+	if info, err := os.Stat(path); err == nil && info.Size() > 1024*1024 {
+		os.Remove(path)
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		return nil
+	}
+	return f
 }
